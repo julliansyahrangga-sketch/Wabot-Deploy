@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PinkCore • Admin Crown</title>
+<style>
+:root{color-scheme:dark;--gold:#f4c95d;--gold2:#ffe7a0;--bg:#0b080d;--panel:#17111b;--line:#3a2938;--pink:#ff79bd;--muted:#b9aab7;--text:#fff5fb}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:radial-gradient(circle at 12% 8%,#392a16 0,transparent 30%),radial-gradient(circle at 90% 85%,#27152e 0,transparent 35%),var(--bg);color:var(--text);font:14px system-ui,-apple-system,Arial,sans-serif}
+main{max-width:850px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin:8px 0 22px}
+.crown{display:grid;place-items:center;width:56px;height:56px;flex:0 0 56px;border:1px solid #987638;border-radius:19px;background:#2a2111;color:var(--gold2);font-size:28px;box-shadow:0 0 25px #f4c95d22}
+h1{font-size:23px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.badge{margin-left:auto;padding:7px 10px;border:1px solid #8e7138;border-radius:99px;color:var(--gold2);background:#2b2112;font-size:10px;font-weight:800;letter-spacing:.6px}
+.card{padding:19px;border:1px solid var(--line);border-radius:20px;background:#17111bee;box-shadow:0 16px 50px #0005;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 6px}.sub{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{padding:14px;border:1px solid var(--line);border-radius:16px;background:#120e15}
+.stat b{display:block;color:var(--gold2);font-size:21px}.stat span{font-size:11px;color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+input,select{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#0d0a10;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+.search{flex:1;min-width:160px}
+button{border:0;border-radius:12px;padding:11px 13px;font:700 12px system-ui;cursor:pointer}
+button:active{transform:scale(.98)}
+.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#251b08}
+.pink{background:#281a29;border:1px solid #62435a;color:#ffc4df}
+.danger{background:#32171e;border:1px solid #713342;color:#ffb7c5}
+.userlist{display:grid;gap:10px}
+.user{padding:14px;border:1px solid var(--line);border-radius:15px;background:#100c13}
+.userhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.avatar{display:grid;place-items:center;width:37px;height:37px;border-radius:13px;background:#2b1c2b;color:var(--pink);font-weight:800}
+.identity{min-width:0;flex:1}.identity b{display:block;overflow-wrap:anywhere}.identity small{color:var(--muted);font-size:11px}
+.role{font-size:10px;color:var(--gold2);border:1px solid #65512c;border-radius:99px;padding:5px 8px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.controls label{display:block;margin-bottom:6px;color:var(--muted);font-size:11px}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
+.toast{display:none;margin-top:12px;padding:11px;border:1px solid #65512c;border-radius:12px;background:#241c10;color:var(--gold2);font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+@media(min-width:620px){.user{display:grid;grid-template-columns:1fr 1.2fr;align-items:center;gap:15px}.userhead{margin:0}.controls{grid-template-columns:1fr 1fr}.actions{margin:0;align-self:end}}
+@media(max-width:390px){body{padding:12px}.stats{gap:7px}.stat{padding:11px}.stat b{font-size:18px}.card{padding:15px}.badge{font-size:9px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="crown">👑</div>
+  <div><h1>PinkCore Admin</h1><p>Panel pengelola akun • tema royal pink & black</p></div>
+  <span class="badge">OWNER ONLY</span>
+</header>
+
+<section class="card" id="adminAuth">
+  <h2>Autentikasi admin</h2>
+  <p class="sub">Masukkan ADMIN_TOKEN dari konfigurasi server. Token hanya disimpan selama tab ini terbuka.</p>
+  <div class="toolbar"><input id="adminToken" type="password" autocomplete="off" placeholder="Token admin"><button class="gold" id="adminLogin" type="button">Masuk</button></div>
+</section>
+
+<section class="stats" style="display:none">
+  <div class="stat"><b id="totalCount">3</b><span>Total akun</span></div>
+  <div class="stat"><b id="guestCount">2</b><span>Guest</span></div>
+  <div class="stat"><b id="adminCount">1</b><span>Admin / Owner</span></div>
+</section>
+
+<section class="card" style="display:none">
+  <h2>Kelola akun</h2>
+  <p class="sub">Semua bot dari seluruh akun ditampilkan di bawah ini.</p>
+  <div class="toolbar">
+    <input id="search" type="search" style="display:none" aria-hidden="true">
+    <button class="gold" id="addDemo" type="button">↻ Muat ulang</button>
+  </div>
+
+  <div class="userlist" id="userList"></div>
+  <div class="toast" id="toast" role="status"></div>
+</section>
+
+<p class="sub" style="text-align:center">Pengelolaan bot terhubung langsung ke server.</p>
+<footer>Pembuat: Rangga Julliansyah</footer>
+</main>
+<script>
+(function(){
+  var list = document.getElementById('userList');
+  var search = document.getElementById('search');
+  var toast = document.getElementById('toast');
+  var stats = document.querySelector('.stats');
+  var manageCard = stats.nextElementSibling;
+  var users = [];
+
+  function showPanel(){
+    document.getElementById('adminAuth').style.display = 'none';
+    stats.style.display = '';
+    manageCard.style.display = '';
+  }
+
+  function showLogin(message){
+    document.getElementById('adminAuth').style.display = '';
+    stats.style.display = 'none';
+    manageCard.style.display = 'none';
+    if (message) say(message);
+  }
+
+  function say(message){
+    toast.textContent = message;
+    toast.style.display = 'block';
+  }
+
+  async function api(url, body){
+    var options = {
+      method: body === undefined ? 'GET' : 'POST',
+      credentials: 'same-origin',
+      headers: {}
+    };
+    var adminToken = sessionStorage.getItem('wabot_admin_token') || '';
+    if (adminToken) options.headers.Authorization = 'Bearer ' + adminToken;
+    if(body !== undefined){
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    var response = await fetch(url, options);
+    var data = {};
+    try { data = await response.json(); } catch(e) {}
+    if(!response.ok) throw new Error(data.error || 'Permintaan gagal (' + response.status + ')');
+    return data;
+  }
+
+  function updateStats(){
+    document.getElementById('totalCount').textContent = users.length;
+    document.getElementById('guestCount').textContent =
+      users.filter(function(u){ return u.role === 'guest'; }).length;
+    document.getElementById('adminCount').textContent =
+      users.filter(function(u){ return u.role !== 'guest'; }).length;
+  }
+
+  function makeButton(label, className, action){
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.textContent = label;
+    button.addEventListener('click', action);
+    return button;
+  }
+
+  function render(){
+    list.textContent = '';
+    var shown = users.slice().sort(function(a, b){
+      return (a.status === 'online' ? 0 : 1) -
+             (b.status === 'online' ? 0 : 1);
+    });
+
+    if(!shown.length){
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = users.length ? 'Tidak ada akun yang cocok.' : 'Belum ada akun.';
+      list.appendChild(empty);
+    }
+
+    shown.forEach(function(user){
+      var article = document.createElement('article');
+      article.className = 'user';
+
+      var head = document.createElement('div');
+      head.className = 'userhead';
+
+      var avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = String(user.id).slice(0,1).toUpperCase();
+
+      var identity = document.createElement('div');
+      identity.className = 'identity';
+
+      var name = document.createElement('b');
+      name.textContent = user.id;
+
+      var phone = document.createElement('small');
+      phone.textContent = user.phoneNumber
+        ? '+' + user.phoneNumber
+        : 'Nomor belum tersedia';
+      phone.style.display = 'block';
+      phone.style.fontSize = '11px';
+      phone.style.opacity = '0.58';
+      phone.style.marginTop = '4px';
+
+      var id = document.createElement('small');
+      id.textContent = 'Pemilik: ' +
+        (user.ownerUserId || 'Akun lokal') +
+        ' • Status: ' + (user.status || 'unknown');
+
+      identity.append(name, phone, id);
+
+      var roleBadge = document.createElement('span');
+      roleBadge.className = 'role';
+      roleBadge.textContent = String(user.role || 'guest').toUpperCase();
+
+      head.append(avatar, identity, roleBadge);
+
+      var controls = document.createElement('div');
+      controls.className = 'controls';
+
+      var roleBox = document.createElement('div');
+      var roleLabel = document.createElement('label');
+      roleLabel.textContent = 'Peran akun';
+
+      var roleSelect = document.createElement('select');
+      [
+        ['guest','Guest'],
+        ['admin','Admin'],
+        ['owner','Owner']
+      ].forEach(function(item){
+        var option = document.createElement('option');
+        option.value = item[0];
+        option.textContent = item[1];
+        roleSelect.appendChild(option);
+      });
+      roleSelect.value = ['guest','admin','owner'].includes(user.role) ? user.role : 'guest';
+      roleBox.append(roleLabel, roleSelect);
+
+      var statusBox = document.createElement('div');
+      var statusLabel = document.createElement('label');
+      statusLabel.textContent = 'Koneksi';
+      var statusText = document.createElement('div');
+      statusText.className = 'sub';
+      statusText.style.padding = '11px 0';
+      statusText.textContent = user.status || 'Tidak diketahui';
+      statusBox.append(statusLabel, statusText);
+
+      controls.append(roleBox, statusBox);
+
+      var actions = document.createElement('div');
+      actions.className = 'actions';
+
+      var save = makeButton('Simpan peran', 'gold', async function(){
+        try {
+          await api('/api/admin/action', {
+            id: user.id,
+            action: 'role',
+            value: roleSelect.value
+          });
+          await load();
+          say('Peran akun berhasil diperbarui.');
+        } catch(e) { say(e.message); }
+      });
+
+      var start = makeButton('Mulai', 'pink', async function(){
+        try {
+          await api('/api/admin/action', {id:user.id, action:'start'});
+          await load();
+          say('Perintah mulai dikirim.');
+        } catch(e) { say(e.message); }
+      });
+
+      var stop = makeButton('Hentikan', 'danger', async function(){
+        try {
+          await api('/api/admin/action', {id:user.id, action:'stop'});
+          await load();
+          say('Perintah berhenti dikirim.');
+        } catch(e) { say(e.message); }
+      });
+
+      var removeSession = makeButton('Hapus sesi', 'danger', async function(){
+        if (!confirm('Hapus sesi WhatsApp bot ' + user.id + '? Bot akan dihentikan dan perlu dipasangkan ulang.')) return;
+        try {
+          await api('/api/admin/action', {
+            id: user.id,
+            action: 'delete-session'
+          });
+          await load();
+          say('Sesi bot berhasil dihapus. Data akun tetap disimpan.');
+        } catch(e) { say(e.message); }
+      });
+
+      actions.append(save, start, stop, removeSession);
+      article.append(head, controls, actions);
+      list.appendChild(article);
+    });
+
+    updateStats();
+  }
+
+  async function load(){
+    try {
+      var result = await api('/api/admin/accounts');
+      users = Array.isArray(result.accounts) ? result.accounts : [];
+      showPanel();
+      render();
+    } catch(e) {
+      showLogin(e.message);
+    }
+  }
+
+  search.addEventListener('input', render);
+
+  var reloadButton = document.getElementById('addDemo');
+  reloadButton.textContent = '↻ Muat ulang';
+  reloadButton.addEventListener('click', function(){
+    load().then(function(){ say('Daftar akun diperbarui.'); });
+  });
+
+  document.querySelector('.sub').textContent =
+    'Cari akun, ubah peran, dan kendalikan koneksi akun.';
+  manageCard.querySelector('.sub').textContent =
+    'Data akun diambil langsung dari server.';
+  document.querySelector('main > p.sub').textContent =
+    'Pengelolaan akun terhubung langsung ke server.';
+
+  document.getElementById('adminLogin').addEventListener('click', function(){
+    var token = document.getElementById('adminToken').value.trim();
+    if (!token) return say('Masukkan token admin terlebih dahulu.');
+    sessionStorage.setItem('wabot_admin_token', token);
+    load();
+  });
+  var savedAdminToken = sessionStorage.getItem('wabot_admin_token');
+  if (savedAdminToken) {
+    document.getElementById('adminToken').value = savedAdminToken;
+    load();
+  } else showLogin();
+})();
+</script>
+</body>
+</html>

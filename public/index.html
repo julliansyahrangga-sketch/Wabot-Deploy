@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100b16">
+<title>PinkCore — WhatsApp Bot Generator</title>
+<style>
+:root{color-scheme:dark;--bg:#100b16;--panel:#1b1422;--panel2:#241a2d;--pink:#ff4fa3;--pink2:#ff82bd;--text:#fff3fa;--muted:#bbaabd;--line:#3b2a40;--green:#5ee6a8;--red:#ff687d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#32152d 0,#100b16 55%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+button,input{font:inherit}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--pink);color:#210d19;font-weight:800;cursor:pointer}
+button.secondary{background:#38263d;color:var(--text);border:1px solid var(--line)}
+button.danger{background:#54202e;color:#ffdce5}
+button:disabled{opacity:.5;cursor:not-allowed}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#100c15;color:white;outline:none;margin:7px 0 14px}
+input:focus{border-color:var(--pink)}
+label{font-size:13px;color:var(--muted)}
+.wrap{width:min(920px,100%);margin:auto;padding:24px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px}
+.brand{font-weight:950;letter-spacing:1px;font-size:20px;color:var(--pink2)}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:2px}
+.card{background:linear-gradient(145deg,#211729,#17111e);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0003}
+h1{font-size:25px;margin:0 0 7px}
+h2{font-size:18px;margin:0 0 12px}
+p{color:var(--muted);line-height:1.6;margin:5px 0 14px}
+.muted{color:var(--muted);font-size:13px}
+.hidden{display:none!important}
+.tabs{display:flex;gap:9px;margin:20px 0}
+.tabs button{flex:1}
+.tabs button.active{background:var(--pink);color:#210d19}
+.method{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.method .card{margin:0;cursor:pointer}
+.notice{padding:13px;border:1px solid #76502b;background:#342519;border-radius:12px;color:#ffe0ad;font-size:13px;line-height:1.6;margin:12px 0}
+.success{color:var(--green)}.error{color:var(--red)}
+.token{word-break:break-all;background:#0b0910;border:1px dashed var(--pink);padding:14px;border-radius:12px;font-family:monospace;line-height:1.7;margin:14px 0}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.bot{background:#17111e;border:1px solid var(--line);border-radius:13px;padding:14px;margin:10px 0}
+.bothead{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.status{font-size:12px;color:var(--green)}
+.status.off{color:var(--muted)}
+#message{font-size:13px;min-height:20px;margin:10px 0}
+#qr{display:block;max-width:230px;width:100%;margin:12px auto;background:white;padding:8px;border-radius:12px}
+#pairCode{font-size:25px;letter-spacing:5px;text-align:center;color:var(--pink2);font-weight:900}
+footer{text-align:center;color:#76677b;font-size:12px;margin-top:30px}
+@media(max-width:560px){.wrap{padding:17px 12px 45px}.card{padding:16px}.method{grid-template-columns:1fr}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">PINKCORE <small>WHATSAPP BOT GENERATOR</small></div>
+  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Keluar</button>
+</header>
+
+<div id="authView">
+  <section class="card">
+    <h1>Selamat datang</h1>
+    <p>Masuk ke Bot Generator menggunakan token akunmu.</p>
+    <div class="tabs">
+      <button id="loginTab" class="active" onclick="showAuth('login')">Login</button>
+      <button id="registerTab" class="secondary" onclick="showAuth('register')">Daftar</button>
+    </div>
+
+    <form id="loginForm">
+      <label>Token akun</label>
+      <input id="loginToken" placeholder="Tempel token akun di sini" autocomplete="off" required>
+      <button type="submit" style="width:100%">Login dengan Token</button>
+      <p class="muted">Gunakan token yang diperoleh saat pendaftaran atau reset token.</p>
+    </form>
+
+    <form id="registerForm" class="hidden">
+      <label>Username</label>
+      <input id="regUsername" minlength="3" maxlength="20" placeholder="Username" autocomplete="username" required>
+      <label>Password</label>
+      <input id="regPassword" type="password" minlength="8" maxlength="128" placeholder="Minimal 8 karakter" autocomplete="new-password" required>
+      <button type="submit" style="width:100%">Buat Akun</button>
+      <p class="muted">Setelah daftar, token rahasia akan dibuat untuk akunmu.</p>
+    </form>
+
+    <div id="authMessage"></div>
+    <button class="secondary" style="width:100%;margin-top:8px" onclick="showReset()">Reset Token / Token Hilang</button>
+  </section>
+
+  <section id="resetCard" class="card hidden">
+    <h2>Reset Token</h2>
+    <p>Masukkan username dan password akun. Token lama akan langsung dinonaktifkan.</p>
+    <form id="resetForm">
+      <label>Username</label>
+      <input id="resetUsername" required autocomplete="username">
+      <label>Password</label>
+      <input id="resetPassword" type="password" required autocomplete="current-password">
+      <button type="submit" style="width:100%">Buat Token Baru</button>
+    </form>
+    <button class="secondary" onclick="document.getElementById('resetCard').classList.add('hidden')">Tutup</button>
+  </section>
+</div>
+
+<div id="tokenView" class="hidden">
+  <section class="card">
+    <h1>Token akun berhasil dibuat</h1>
+    <p>Token ini adalah kunci untuk masuk ke akunmu.</p>
+    <div class="notice">
+      <b>PERINGATAN KEAMANAN</b><br>
+      • Jangan bagikan token kepada siapa pun.<br>
+      • Siapa pun yang memiliki token dapat mengakses akunmu.<br>
+      • Simpan token di tempat yang aman.<br>
+      • Token hanya ditampilkan sekarang. Jika hilang, lakukan reset menggunakan username dan password.<br>
+      • Setelah reset, token lama tidak berlaku lagi.
+    </div>
+    <label>Token rahasia</label>
+    <div class="token" id="newToken"></div>
+    <div class="row">
+      <button onclick="copyToken()">Salin Token</button>
+      <button class="secondary" onclick="downloadToken()">Simpan sebagai TXT</button>
+    </div>
+    <p id="tokenMessage" class="muted">Simpan token sebelum melanjutkan. Jangan tinggalkan halaman ini sebelum token tersimpan.</p>
+    <button style="width:100%;margin-top:12px" onclick="finishToken()">Saya Sudah Menyimpan Token — Lanjut</button>
+  </section>
+</div>
+
+<div id="dashboard" class="hidden">
+  <section class="card">
+    <h1>Dashboard Bot</h1>
+    <p>Buat dan kelola bot WhatsApp dari akunmu.</p>
+    <div class="muted">Login sebagai: <b id="usernameDisplay"></b></div>
+    <div class="tabs">
+      <button id="createTab" class="active" onclick="showPage('create')">Buat Bot</button>
+      <button id="botsTab" class="secondary" onclick="showPage('bots')">Bot Saya</button>
+    </div>
+  </section>
+
+  <section id="createPage">
+    <div class="method">
+      <div class="card">
+        <h2>PIN Pairing</h2>
+        <p>Hubungkan WhatsApp menggunakan kode pairing.</p>
+        <label>Nomor WhatsApp (kode negara, tanpa +)</label>
+        <input id="phone" inputmode="numeric" placeholder="Contoh: 628123456789">
+        <button style="width:100%" onclick="createBot('pair')">Pilih PIN Pairing</button>
+      </div>
+      <div class="card">
+        <h2>QR Code</h2>
+        <p>Hubungkan WhatsApp dengan memindai kode QR.</p>
+        <button style="width:100%;margin-top:8px" onclick="createBot('qr')">Pilih QR Code</button>
+      </div>
+    </div>
+    <section id="pairCard" class="card hidden">
+      <h2>Proses Pairing</h2>
+      <p id="pairStatus">Menyiapkan koneksi...</p>
+      <div id="pairCode"></div>
+      <img id="qr" class="hidden" alt="QR Pairing">
+      <button class="secondary" onclick="hidePair()">Tutup</button>
+    </section>
+  </section>
+
+  <section id="botsPage" class="hidden">
+    <div class="card">
+      <h2>Bot Saya</h2>
+      <p id="botCount">Memuat jumlah bot...</p>
+      <div id="botList"></div>
+      <button class="secondary" onclick="loadBots()">Muat Ulang</button>
+    </div>
+  </section>
+  <div id="message"></div>
+</div>
+<footer>PinkCore Bot Generator</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+let token = ''
+let pendingToken = ''
+let currentPairId = ''
+let pairTimer = null
+
+function showAuth(mode) {
+  $('loginForm').classList.toggle('hidden', mode !== 'login')
+  $('registerForm').classList.toggle('hidden', mode !== 'register')
+  $('loginTab').classList.toggle('active', mode === 'login')
+  $('registerTab').classList.toggle('active', mode === 'register')
+  $('loginTab').classList.toggle('secondary', mode !== 'login')
+  $('registerTab').classList.toggle('secondary', mode !== 'register')
+  $('authMessage').textContent = ''
+}
+function showReset() { $('resetCard').classList.remove('hidden') }
+
+function message(id, text, type='') {
+  $(id).textContent = text
+  $(id).className = type
+}
+
+async function api(url, options={}) {
+  const headers = {'content-type':'application/json', ...(options.headers || {})}
+  if (token) headers.authorization = 'Bearer ' + token
+  const response = await fetch(url, {...options, headers})
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error || 'Permintaan gagal.')
+  return data
+}
+
+function showTokenPage(value) {
+  pendingToken = value
+  $('newToken').textContent = value
+  $('authView').classList.add('hidden')
+  $('dashboard').classList.add('hidden')
+  $('tokenView').classList.remove('hidden')
+}
+
+async function enterDashboard() {
+  $('authView').classList.add('hidden')
+  $('tokenView').classList.add('hidden')
+  $('dashboard').classList.remove('hidden')
+  $('logoutBtn').classList.remove('hidden')
+  try {
+    const data = await api('/api/auth/me')
+    $('usernameDisplay').textContent = data.user.username
+    await loadBots()
+  } catch (e) {
+    logout()
+    message('authMessage', e.message, 'error')
+  }
+}
+
+$('registerForm').addEventListener('submit', async e => {
+  e.preventDefault()
+  message('authMessage', 'Membuat akun...')
+  try {
+    const data = await api('/api/auth/register', {
+      method:'POST',
+      body:JSON.stringify({
+        username:$('regUsername').value.trim(),
+        password:$('regPassword').value
+      })
+    })
+    showTokenPage(data.token)
+  } catch (err) {
+    message('authMessage', err.message, 'error')
+  }
+})
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault()
+  message('authMessage', 'Memeriksa token...')
+  const candidate = $('loginToken').value.trim()
+  try {
+    const data = await fetch('/api/auth/login', {
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({token:candidate})
+    })
+    const result = await data.json()
+    if (!data.ok) throw new Error(result.error || 'Token tidak valid.')
+    token = candidate
+    localStorage.setItem('pinkcore_token', token)
+    await enterDashboard()
+  } catch (err) {
+    message('authMessage', err.message, 'error')
+  }
+})
+
+$('resetForm').addEventListener('submit', async e => {
+  e.preventDefault()
+  message('authMessage', 'Memproses reset token...')
+  try {
+    const data = await api('/api/auth/reset-token', {
+      method:'POST',
+      body:JSON.stringify({
+        username:$('resetUsername').value.trim(),
+        password:$('resetPassword').value
+      })
+    })
+    token = ''
+    localStorage.removeItem('pinkcore_token')
+    $('resetCard').classList.add('hidden')
+    showTokenPage(data.token)
+    message('tokenMessage', 'Token baru dibuat. Token lama sudah tidak berlaku.')
+  } catch (err) {
+    message('authMessage', err.message, 'error')
+  }
+})
+
+async function copyToken() {
+  try {
+    await navigator.clipboard.writeText(pendingToken)
+    message('tokenMessage', 'Token berhasil disalin. Simpan di tempat aman.', 'success')
+  } catch {
+    message('tokenMessage', 'Salin token secara manual dengan menekan dan menahan teks token.')
+  }
+}
+
+function downloadToken() {
+  const blob = new Blob([pendingToken + '\n'], {type:'text/plain'})
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'pinkcore-token.txt'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+function finishToken() {
+  if (!pendingToken) return
+  token = pendingToken
+  localStorage.setItem('pinkcore_token', token)
+  pendingToken = ''
+  enterDashboard()
+}
+
+function logout() {
+  token = ''
+  pendingToken = ''
+  localStorage.removeItem('pinkcore_token')
+  $('dashboard').classList.add('hidden')
+  $('tokenView').classList.add('hidden')
+  $('authView').classList.remove('hidden')
+  $('logoutBtn').classList.add('hidden')
+  if (pairTimer) clearInterval(pairTimer)
+  showAuth('login')
+}
+
+function showPage(page) {
+  $('createPage').classList.toggle('hidden', page !== 'create')
+  $('botsPage').classList.toggle('hidden', page !== 'bots')
+  $('createTab').classList.toggle('active', page === 'create')
+  $('botsTab').classList.toggle('active', page === 'bots')
+  $('createTab').classList.toggle('secondary', page !== 'create')
+  $('botsTab').classList.toggle('secondary', page !== 'bots')
+  if (page === 'bots') loadBots()
+}
+
+async function loadBots() {
+  try {
+    const data = await api('/api/bots')
+    const bots = data.accounts || []
+    $('botCount').textContent = `${bots.length} / ${data.limit || 6} bot digunakan`
+    $('botList').innerHTML = ''
+    if (!bots.length) {
+      $('botList').textContent = 'Belum ada bot. Buat bot pertama melalui menu Buat Bot.'
+      return
+    }
+    for (const bot of bots) {
+      const el = document.createElement('div')
+      el.className = 'bot'
+      const head = document.createElement('div')
+      head.className = 'bothead'
+      const name = document.createElement('b')
+      name.textContent = bot.phoneNumber || bot.id
+      const status = document.createElement('span')
+      status.className = 'status' + (bot.status === 'online' ? '' : ' off')
+      status.textContent = bot.status || 'stopped'
+      head.append(name, status)
+      const actions = document.createElement('div')
+      actions.className = 'row'
+      for (const [label, action, cls] of [
+        ['Mulai','start','secondary'],
+        ['Berhenti','stop','secondary'],
+        ['Hapus','delete-session','danger']
+      ]) {
+        const btn = document.createElement('button')
+        btn.textContent = label
+        btn.className = cls
+        btn.onclick = () => botAction(bot.id, action)
+        actions.append(btn)
+      }
+      el.append(head, actions)
+      $('botList').append(el)
+    }
+  } catch (e) {
+    message('message', e.message, 'error')
+  }
+}
+
+async function botAction(id, action) {
+  if (action === 'delete-session' &&
+      !confirm('Hapus bot dan sesi WhatsApp ini?')) return
+  try {
+    await api('/api/bots/action', {
+      method:'POST',
+      body:JSON.stringify({id, action})
+    })
+    message('message', 'Perintah berhasil diproses.', 'success')
+    await loadBots()
+  } catch (e) {
+    message('message', e.message, 'error')
+  }
+}
+
+async function createBot(mode) {
+  try {
+    const phone = $('phone').value.replace(/\D/g, '')
+    if (mode === 'pair' && !/^\d{8,15}$/.test(phone)) {
+      throw new Error('Masukkan nomor WhatsApp dengan kode negara, 8-15 angka.')
+    }
+    const data = await api('/api/pair', {
+      method:'POST',
+      body:JSON.stringify({mode, phone})
+    })
+    currentPairId = data.id
+    $('pairCard').classList.remove('hidden')
+    $('pairStatus').textContent = 'Menunggu QR atau kode pairing...'
+    $('pairCode').textContent = ''
+    $('qr').classList.add('hidden')
+    if (pairTimer) clearInterval(pairTimer)
+    await pollPair()
+    pairTimer = setInterval(pollPair, 2500)
+    showPage('create')
+  } catch (e) {
+    message('message', e.message, 'error')
+  }
+}
+
+async function pollPair() {
+  if (!currentPairId) return
+  try {
+    const data = await api('/api/pair/' + encodeURIComponent(currentPairId))
+    $('pairStatus').textContent = 'Status: ' + (data.status || 'menunggu')
+    if (data.code) $('pairCode').textContent = data.code
+    if (data.qrImage) {
+      $('qr').src = data.qrImage
+      $('qr').classList.remove('hidden')
+    }
+    if (data.error) $('pairStatus').textContent += ' — ' + data.error
+    if (['connected','open','online','error'].includes(data.status)) {
+      clearInterval(pairTimer)
+      pairTimer = null
+      loadBots()
+    }
+  } catch (e) {
+    $('pairStatus').textContent = e.message
+  }
+}
+
+function hidePair() {
+  $('pairCard').classList.add('hidden')
+  if (pairTimer) clearInterval(pairTimer)
+  pairTimer = null
+  currentPairId = ''
+}
+
+async function boot() {
+  const saved = localStorage.getItem('pinkcore_token')
+  if (!saved) return
+  token = saved
+  try {
+    await enterDashboard()
+  } catch {
+    logout()
+  }
+}
+boot()
+</script>
+</body>
+</html>
